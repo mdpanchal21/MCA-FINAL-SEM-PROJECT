@@ -1,5 +1,6 @@
 import budgets from "../models/budget.model.js";
 import asyncHandler from "../util/asyncHandler.js";
+import { evaluateAndSendBudgetAlerts } from "../util/budgetNotifier.js";
 
 
 export const getBudget = asyncHandler(async (req, res, next)=>{
@@ -22,6 +23,15 @@ export const postBudget = asyncHandler(async (req, res, next)=>{
     if(!budget)
         return res.status(400).json({success:true,message:"Enter valid details"});
 
+    setImmediate(() => {
+        evaluateAndSendBudgetAlerts({
+            userId: req?.user?._id,
+            category: budget.category,
+        }).catch((err) => {
+            console.error("Budget alert failed (non-blocking):", err.message);
+        });
+    });
+
     res.status(200).json({success:true,message:"budget added ",data:{budget}});
 });
 
@@ -29,10 +39,23 @@ export const putBudget = asyncHandler(async (req, res, next)=>{
     const id = req.params.id;
     const data = req.body;
 
+    if (data.amount || data.period || data.category) {
+        data.alertedThresholds = [];
+    }
+
     const budget =await budgets.findOneAndUpdate({_id:id,userId:req.user.id},{$set:data},{new:true});
 
     if(!budget)
         return res.status(400).json({success:true,message:"budget not found"});
+
+    setImmediate(() => {
+        evaluateAndSendBudgetAlerts({
+            userId: req?.user?._id,
+            category: budget.category,
+        }).catch((err) => {
+            console.error("Budget alert failed (non-blocking):", err.message);
+        });
+    });
     
     res.status(200).json({success:true,message:"budget added ",data:{budget}});
 });

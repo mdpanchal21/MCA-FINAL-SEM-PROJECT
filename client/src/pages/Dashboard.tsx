@@ -180,8 +180,30 @@ const Dashboard = () => {
     setNewTransaction({
       ...newTransaction,
       amount: amount,
+      type: newTransaction.type || 'expense'
+    });
+  };
+
+  const handleUseDetectedAmount = (amount: number, imageUrl?: string) => {
+    addTransaction({
+      amount: Math.abs(Number(amount)),
+      description: (newTransaction.description || '').trim() || 'Bill scan expense',
+      category: (newTransaction.category as Category) || 'other',
+      date: newTransaction.date || new Date().toISOString().split('T')[0],
+      type: (newTransaction.type as 'expense' | 'income') || 'expense',
+      billImageUrl: imageUrl || capturedImageUrl || undefined,
+    });
+
+    setNewTransaction({
+      amount: 0,
+      description: '',
+      category: 'other',
+      date: new Date().toISOString().split('T')[0],
       type: 'expense'
     });
+    setCapturedImageUrl(null);
+    setIsAddingTransaction(false);
+    setShowCamera(false);
   };
 
   return (
@@ -216,6 +238,7 @@ const Dashboard = () => {
                   <BillCamera 
                     onCapture={handleImageCapture}
                     onAmountDetected={handleAmountDetected}
+                    onUseAmount={handleUseDetectedAmount}
                   />
                   <div className="mt-4 flex justify-end">
                     <Button variant="outline" onClick={() => setShowCamera(false)}>
@@ -442,12 +465,12 @@ const Dashboard = () => {
               </CardContent>
             </Card>
             
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-1">
               <Card>
                 <CardHeader>
                   <CardTitle>Expense Breakdown</CardTitle>
                 </CardHeader>
-                <CardContent>
+                <CardContent className='p-0'>
                   <div className="h-[250px]">
                     <DonutChart
                       data={pieChartData}

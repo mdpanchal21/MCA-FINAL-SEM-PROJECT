@@ -15,16 +15,17 @@ import NotFound from "./pages/NotFound";
 import Register from "./pages/Register";
 import Login from "./pages/Login";
 import Billscaner from "./pages/Scaner.jsx";
+import ForgotPassword from "./pages/ForgotPassword";
 const queryClient = new QueryClient();
 
 // Protected route component
 const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
   const {pathname} = useLocation();
-  const authPath = ["/login","/register"];
+  const authPath = ["/login","/register", "/forgot-password"];
 
-  const { isAuthenticated, isLoading } = useAuth();
+  const { isAuthenticated, isAuthChecking } = useAuth();
   
-  if (isLoading) {
+  if (isAuthChecking) {
     return <div className="min-h-screen flex items-center justify-center">
       <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-pocket-purple"></div>
     </div>;
@@ -55,6 +56,11 @@ const AppContent = () => {
           <ProtectedRoute>
             <Register />
           </ProtectedRoute>} />
+        <Route path="/forgot-password" element={
+          <ProtectedRoute>
+            <ForgotPassword />
+          </ProtectedRoute>
+        } />
         <Route path="/dashboard" element={
           <ProtectedRoute>
             <Dashboard />

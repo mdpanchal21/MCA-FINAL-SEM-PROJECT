@@ -19,6 +19,10 @@ const budgetSchema = new mongoose.Schema({
         type:String,
         required:true,
         enum:['monthly','yearly']
+    },
+    alertedThresholds: {
+        type: [Number],
+        default: []
     }
   },{ timestamps:true});
 

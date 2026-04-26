@@ -11,9 +11,10 @@ import { useMousePosition } from '@/hooks/useMousePosition';
 
 const Login = () => {
   const navigate = useNavigate();
-  const { login, isLoading } = useAuth();
+  const { login } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const cardRef = useRef<HTMLDivElement>(null);
   const mousePosition = useMousePosition();
   
@@ -38,9 +39,19 @@ const Login = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const success = await login(email, password);
-    if (success) {
-      navigate('/dashboard');
+
+    if (isSubmitting) {
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      const success = await login(email, password);
+      if (success) {
+        navigate('/dashboard');
+      }
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -170,7 +181,7 @@ const Login = () => {
                 >
                   <div className="flex items-center justify-between">
                     <Label htmlFor="password">Password</Label>
-                    <Link to="#" className="text-xs text-pocket-purple hover:underline">
+                    <Link to="/forgot-password" className="text-xs text-pocket-purple hover:underline">
                       Forgot password?
                     </Link>
                   </div>
@@ -195,9 +206,9 @@ const Login = () => {
                   <Button
                     type="submit"
                     className="w-full bg-pocket-purple hover:bg-pocket-vivid transition-all"
-                    disabled={isLoading}
+                    disabled={isSubmitting}
                   >
-                    {isLoading ? 'Signing in...' : 'Sign In'}
+                    {isSubmitting ? 'Signing in...' : 'Sign In'}
                   </Button>
                 </motion.div>
               </form>

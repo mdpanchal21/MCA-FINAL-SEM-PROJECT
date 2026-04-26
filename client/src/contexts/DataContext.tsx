@@ -3,7 +3,7 @@ import React, { createContext, useContext, useState, useEffect } from 'react';
 import { toast } from 'sonner';
 import { useAuth } from './AuthContext';
 import Tesseract from 'tesseract.js'; //scan bill
-import { addTransactionApi, getTransactionApi, putTransactionApi } from '@/api/transaction';
+import { addTransactionApi, getTransactionApi, putTransactionApi, deleteTransactionApi } from '@/api/transaction';
 import {getBudgetApi, postBudgetApi, putBudgetApi, deleteBudgetApi} from "../api/budget.jsx";
 
 export type Category = 
@@ -49,6 +49,8 @@ type DataContextType = {
   deleteBudget: (id: string) => void;
   isLoading: boolean;
   processImageAmount: (imageUrl: string) => Promise<number | null>;
+  refetchBudgets: () => Promise<void>;
+  refetchTransactions: () => Promise<void>;
 };
 
 const DataContext = createContext<DataContextType | null>(null);
@@ -94,6 +96,24 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [budgets, setBudgets] = useState<Budget[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
+  const refetchBudgets = async () => {
+    try {
+      const response = await getBudgetApi();
+      setBudgets(response || []);
+    } catch (error: any) {
+      console.error("Budget refetch failed:", error.message);
+    }
+  };
+
+  const refetchTransactions = async () => {
+    try {
+      const response = await getTransactionApi();
+      setTransactions(response || []);
+    } catch (error: any) {
+      console.error("Transaction refetch failed:", error.message);
+    }
+  };
+
   useEffect(() => {
     if(user){
       getTransactionApi()
@@ -116,9 +136,13 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const addTransaction = async (transaction: Omit<Transaction, 'id'>) => {
    try {
-    const response = await addTransactionApi(transaction);
+    // Receipt images are currently not persisted by backend transaction schema.
+    // Strip large image payload to avoid 413 Payload Too Large.
+    const { billImageUrl, ...transactionPayload } = transaction;
+    const response = await addTransactionApi(transactionPayload);
    
     setTransactions(prev => [response, ...prev]);
+    refetchBudgets();
     toast.success('Transaction added');
    } catch (error) {
     toast.error(error.message || "something want wrong");
@@ -140,6 +164,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
         )
       );
 
+      refetchBudgets();
       toast.success('Transaction updated');
     } catch (error) {
       toast.error(error.message || "Transaction update faild ");
@@ -148,11 +173,12 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const deleteTransaction = async (id: string) => {
     try {
-      await deleteTransaction(id); //for delete transaction
+      await deleteTransactionApi(id);
       setTransactions(prev => prev.filter(t => t.id !== id));
+      refetchBudgets();
       toast.success('Transaction deleted');
     } catch (error) {
-      toast.error(error.message || 'Transaction delete falid');
+      toast.error(error.message || 'Transaction delete failed');
     }
   };
 
@@ -189,7 +215,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       setBudgets(prev => 
         prev.map(b => 
-          b._id === id ? { ...b, ...budgetUpdate } : b
+          b.id === id ? { ...b, ...budgetUpdate } : b
         )
       );
       toast.success('Budget updated');
@@ -201,7 +227,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const deleteBudget = async(id: string) => {
     try {
       const response = await deleteBudgetApi(id);
-      setBudgets(prev => prev.filter(b => b._id !== id));
+      setBudgets(prev => prev.filter(b => b.id !== id));
       toast.success('Budget deleted');
     } catch (error) {
       console.log(error);
@@ -255,7 +281,9 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
         updateBudget,
         deleteBudget,
         isLoading,
-        processImageAmount
+        processImageAmount,
+        refetchBudgets,
+        refetchTransactions
       }}
     >
       {children}

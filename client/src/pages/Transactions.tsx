@@ -184,9 +184,31 @@ const Transactions = () => {
       setNewTransaction({
         ...newTransaction,
         amount: amount,
-        type: "expense", // Assume bills are expenses
+        type: (newTransaction.type as "expense" | "income") || "expense",
       });
     }
+  };
+
+  const handleUseDetectedAmount = (amount: number, imageUrl?: string) => {
+    addTransaction({
+      amount: Math.abs(Number(amount)),
+      description: (newTransaction.description || "").trim() || "Bill scan expense",
+      category: (newTransaction.category as Category) || "other",
+      date: newTransaction.date || new Date().toISOString().split("T")[0],
+      type: (newTransaction.type as "expense" | "income") || "expense",
+      billImageUrl: imageUrl || capturedImageUrl || undefined,
+    });
+
+    setNewTransaction({
+      amount: 0,
+      description: "",
+      category: "other",
+      date: new Date().toISOString().split("T")[0],
+      type: "expense",
+    });
+    setCapturedImageUrl(null);
+    setIsAddingTransaction(false);
+    setShowCamera(false);
   };
 
   return (
@@ -224,6 +246,7 @@ const Transactions = () => {
                   <BillCamera
                     onCapture={handleImageCapture}
                     onAmountDetected={handleAmountDetected}
+                    onUseAmount={handleUseDetectedAmount}
                   />
                   <div className="mt-4 flex justify-end">
                     <Button

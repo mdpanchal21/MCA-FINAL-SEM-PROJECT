@@ -1,22 +1,22 @@
 
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { toast } from 'sonner';
-import axios from "axios";
 import {registerApi,loginApi,logoutApi, isMeApi, updateAdminApi, deleteAdminApi} from "../api/auth.tsx";
-import { Navigate, useNavigate } from 'react-router-dom';
 
 type User = {
   id: string;
   name: string;
   email: string;
+  emailNotificationsEnabled: boolean;
 };
 
 type AuthContextType = {
   user: User | null;
   isLoading: boolean;
+  isAuthChecking: boolean;
   login: (email: string, password: string) => Promise<boolean>;
   register: (name: string, email: string, password: string) => Promise<boolean>;
-  logout: () => void;
+  logout: () => Promise<void>;
   isAuthenticated: boolean;
   updateUser: (updatedUser: User) => Promise<boolean>;
   deleteUser: () => Promise<boolean>;
@@ -35,7 +35,16 @@ export const useAuth = () => {
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(false);
+  const [isAuthChecking, setIsAuthChecking] = useState(true);
+
+  const getErrorMessage = (error: unknown, fallback: string): string => {
+    if (error instanceof Error && error.message) {
+      return error.message;
+    }
+
+    return fallback;
+  };
 
   useEffect(() => {
     //checked user is Logged in or not if yes then set user details in user(setUser)
@@ -45,11 +54,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           id: response.id,
           name: response.name,
           email:response.email,
+          emailNotificationsEnabled: response.emailNotificationsEnabled !== false,
         });
-      }).catch((error)=>{
+      }).catch(()=>{
         console.log("something want wrong");
       }).finally(()=>{
-        setIsLoading(false);
+        setIsAuthChecking(false);
       });
 
   }, []);
@@ -66,15 +76,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const newUser = {
         id: response.id,
         name: response.name,
-        email,
+        email: response.email,
+        emailNotificationsEnabled: response.emailNotificationsEnabled !== false,
       };
       
       setUser(newUser);
       localStorage.setItem('pocketplus_user', JSON.stringify(newUser));
       toast.success('Logged in successfully');
       return true;
-    } catch (error) {
-      toast.error(error.message || 'Failed to login');
+    } catch (error: unknown) {
+      toast.error(getErrorMessage(error, 'Failed to login'));
       return false;
     } finally {
       setIsLoading(false);
@@ -83,29 +94,22 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   //done
   const register = async (name: string, email: string, password: string): Promise<boolean> => {
+    if (!email.includes('@') || password.length < 6 || !name.trim()) {
+      toast.error('Invalid registration information');
+      return false;
+    }
+
     setIsLoading(true);
     try {
-      
-      const response = await registerApi({
+      await registerApi({
         name,email,password
       });
       
-      if (!email.includes('@') || password.length < 6 || !name) {
-        toast.error('Invalid registration information');
-        return false;
-      }
-      
-      const newUser = {
-        id: response.id,
-        name,
-        email,
-      };
-      
       toast.success('Account created successfully');
-      window.location.href = "/login";
-    } catch (error) {
+      return true;
+    } catch (error: unknown) {
       console.error('Registration error:', error);
-      toast.error( error.message || 'Failed to create account');
+      toast.error(getErrorMessage(error, 'Failed to create account'));
       return false;
     } finally {
       setIsLoading(false);
@@ -115,10 +119,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   //done
   const logout = async() => {
     try {
-      const response = await logoutApi();
+      await logoutApi();
       setUser(null);
       toast.success('Logged out successfully');
-    } catch (error) {
+    } catch (error: unknown) {
       toast.success('Logged out faild');
     }
   };
@@ -127,16 +131,17 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const updateUser = async (updatedUser: User): Promise<boolean> => {
     setIsLoading(true);
     try {
-     const response = await updateAdminApi({
+     await updateAdminApi({
       name:updatedUser.name,
-      email:updatedUser.email
+      email:updatedUser.email,
+      emailNotificationsEnabled: updatedUser.emailNotificationsEnabled,
      });
      
       setUser(updatedUser);
       toast.success('Profile updated successfully');
       return true;
-    } catch (error) {
-      toast.error(error.message || 'Failed to update profile');
+    } catch (error: unknown) {
+      toast.error(getErrorMessage(error, 'Failed to update profile'));
       return false;
     } finally {
       setIsLoading(false);
@@ -147,12 +152,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const deleteUser = async (): Promise<boolean> => {
     setIsLoading(true);
     try {
-      const response = await deleteAdminApi();
+      await deleteAdminApi();
       setUser(null);
       toast.success('Account deleted successfully');
       return true;
-    } catch (error) {
-      toast.error(error.messae || 'Failed to delete account');
+    } catch (error: unknown) {
+      toast.error(getErrorMessage(error, 'Failed to delete account'));
       return false;
     } finally {
       setIsLoading(false);
@@ -164,6 +169,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       value={{
         user,
         isLoading,
+        isAuthChecking,
         login,
         register,
         logout,

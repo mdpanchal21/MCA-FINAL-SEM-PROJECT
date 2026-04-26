@@ -117,7 +117,7 @@ const BudgetProgress = ({ category, budgetAmount, currentSpent, period }: Budget
 };
 
 const BudgetPage = () => {
-  const { budgets, transactions, addBudget, updateBudget, deleteBudget } = useData();
+  const { budgets, transactions, addBudget, updateBudget, deleteBudget, refetchBudgets, refetchTransactions } = useData();
   const [isAddingBudget, setIsAddingBudget] = useState(false);
   const [isEditingBudget, setIsEditingBudget] = useState(false);
   const [currentBudget, setCurrentBudget] = useState<Budget | null>(null);
@@ -126,6 +126,11 @@ const BudgetPage = () => {
     amount: 0,
     period: 'monthly'
   });
+
+  // Refetch both budgets and transactions when page mounts to ensure fresh spending data
+  React.useEffect(() => {
+    Promise.all([refetchBudgets(), refetchTransactions()]);
+  }, []);
 
   // Get current date
   const today = new Date();
@@ -178,8 +183,8 @@ const BudgetPage = () => {
   const handleEditSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     
-    if (currentBudget && currentBudget._id) {
-      updateBudget(currentBudget._id, {
+    if (currentBudget && currentBudget.id) {
+      updateBudget(currentBudget.id, {
         category: currentBudget.category,
         amount: Number(currentBudget.amount),
         period: currentBudget.period

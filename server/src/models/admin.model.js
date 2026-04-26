@@ -21,6 +21,26 @@ const adminschema = new Schema({
     token: {
         type: String
     },
+    resetPasswordOtp: {
+        type: String,
+        default: null
+    },
+    resetPasswordOtpExpiresAt: {
+        type: Date,
+        default: null
+    },
+    resetPasswordOtpRequestedAt: {
+        type: Date,
+        default: null
+    },
+    resetPasswordOtpAttempts: {
+        type: Number,
+        default: 0
+    },
+    emailNotificationsEnabled: {
+        type: Boolean,
+        default: true
+    },
     role_id: {
         type: Number,
         required: true,

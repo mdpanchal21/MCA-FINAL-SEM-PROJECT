@@ -1,5 +1,5 @@
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Layout } from '@/components/Layout';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -15,6 +15,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/contexts/AuthContext';
 import { Trash2 as TrashIcon } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { changePasswordApi } from '@/api/auth';
 
 const Profile = () => {
   const navigate = useNavigate();
@@ -22,9 +23,18 @@ const Profile = () => {
   const { user, updateUser, deleteUser, logout } = useAuth();
   const [name, setName] = useState(user?.name || '');
   const [email, setEmail] = useState(user?.email || '');
-  const [isSubscribed, setIsSubscribed] = useState(true);
+  const [isSubscribed, setIsSubscribed] = useState(user?.emailNotificationsEnabled ?? true);
   const [language, setLanguage] = useState('en');
   const [isDeleting, setIsDeleting] = useState(false);
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [isChangingPassword, setIsChangingPassword] = useState(false);
+
+  useEffect(() => {
+    if (!user) return;
+    setIsSubscribed(user.emailNotificationsEnabled ?? true);
+  }, [user]);
 
   const handleUpdateProfile = async () => {
     if (!user) return;
@@ -68,6 +78,83 @@ const Profile = () => {
     } finally {
       setIsDeleting(false);
     }
+  };
+
+  const handleChangePassword = async () => {
+    if (!currentPassword || !newPassword || !confirmPassword) {
+      toast({
+        variant: "destructive",
+        title: "Missing fields",
+        description: "Please fill all password fields.",
+      });
+      return;
+    }
+
+    if (newPassword.length < 6) {
+      toast({
+        variant: "destructive",
+        title: "Weak password",
+        description: "New password must be at least 6 characters.",
+      });
+      return;
+    }
+
+    if (newPassword !== confirmPassword) {
+      toast({
+        variant: "destructive",
+        title: "Password mismatch",
+        description: "New password and confirm password do not match.",
+      });
+      return;
+    }
+
+    setIsChangingPassword(true);
+    try {
+      await changePasswordApi({ currentPassword, newPassword });
+      setCurrentPassword('');
+      setNewPassword('');
+      setConfirmPassword('');
+      toast({
+        title: "Password changed",
+        description: "Your password has been updated successfully.",
+      });
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: "Change password failed",
+        description: error.message || "Unable to change password.",
+      });
+    } finally {
+      setIsChangingPassword(false);
+    }
+  };
+
+  const handleEmailPreferenceChange = async (checked: boolean) => {
+    if (!user) return;
+
+    setIsSubscribed(checked);
+    const updatedUser = {
+      ...user,
+      emailNotificationsEnabled: checked,
+    };
+
+    const isUpdated = await updateUser(updatedUser);
+    if (!isUpdated) {
+      setIsSubscribed(user.emailNotificationsEnabled ?? true);
+      toast({
+        variant: "destructive",
+        title: "Update Failed",
+        description: "Could not update email preferences.",
+      });
+      return;
+    }
+
+    toast({
+      title: "Preference Updated",
+      description: checked
+        ? "Budget email notifications are now ON."
+        : "Budget email notifications are now OFF.",
+    });
   };
   
   if (!user) {
@@ -132,7 +219,7 @@ const Profile = () => {
                   <Switch
                     id="subscription"
                     checked={isSubscribed}
-                    onCheckedChange={(checked) => setIsSubscribed(checked)}
+                    onCheckedChange={handleEmailPreferenceChange}
                   />
                 </div>
                 <div className="space-y-2">
@@ -158,6 +245,42 @@ const Profile = () => {
                 <CardDescription>Manage your account security.</CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
+                <div className="space-y-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="currentPassword">Current Password</Label>
+                    <Input
+                      id="currentPassword"
+                      type="password"
+                      value={currentPassword}
+                      onChange={(event) => setCurrentPassword(event.target.value)}
+                      placeholder="Enter current password"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="newPassword">New Password</Label>
+                    <Input
+                      id="newPassword"
+                      type="password"
+                      value={newPassword}
+                      onChange={(event) => setNewPassword(event.target.value)}
+                      placeholder="Enter new password"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="confirmPassword">Confirm Password</Label>
+                    <Input
+                      id="confirmPassword"
+                      type="password"
+                      value={confirmPassword}
+                      onChange={(event) => setConfirmPassword(event.target.value)}
+                      placeholder="Confirm new password"
+                    />
+                  </div>
+                  <Button disabled={isChangingPassword} onClick={handleChangePassword}>
+                    {isChangingPassword ? "Updating..." : "Change Password"}
+                  </Button>
+                </div>
+
                 <AlertDialog>
                   <AlertDialogTrigger asChild>
                     <Button variant="destructive">Delete Account</Button>

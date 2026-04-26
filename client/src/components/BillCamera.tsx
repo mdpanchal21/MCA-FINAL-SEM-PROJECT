@@ -15,9 +15,10 @@ import Tesseract from "tesseract.js"; //scan bill
 interface BillCameraProps {
   onCapture: (imageUrl: string) => void;
   onAmountDetected: (amount: number) => void;
+  onUseAmount?: (amount: number, imageUrl?: string) => void | Promise<void>;
 }
 
-export function BillCamera({ onCapture, onAmountDetected }: BillCameraProps) {
+export function BillCamera({ onCapture, onAmountDetected, onUseAmount }: BillCameraProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -329,8 +330,15 @@ export function BillCamera({ onCapture, onAmountDetected }: BillCameraProps) {
           </Button>
           {detectedAmount !== null && (
             <Button
-              onClick={() => {
-                toast.success("Amount added to transaction");
+              onClick={async () => {
+                onAmountDetected(detectedAmount);
+
+                if (onUseAmount) {
+                  await onUseAmount(detectedAmount, capturedImage || undefined);
+                } else {
+                  toast.success("Amount applied to the form");
+                }
+
                 setCapturedImage(null);
                 setDetectedAmount(null);
               }}

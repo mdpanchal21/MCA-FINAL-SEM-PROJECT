@@ -5,17 +5,18 @@ import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Separator } from '@/components/ui/separator';
-import { 
-  Home, 
-  CreditCard, 
-  PieChart, 
-  User, 
-  Menu, 
+import {
+  Home,
+  CreditCard,
+  PieChart,
+  User,
+  Menu,
   LogOut,
   X
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { motion } from 'framer-motion';
+import { ChatBot } from './ChatBot';
 
 type NavItem = {
   label: string;
@@ -35,7 +36,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const location = useLocation();
   const { user, logout } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false);
-  
+
   const handleLogout = () => {
     logout();
     navigate('/login');
@@ -59,7 +60,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
               Pocket Plus
             </h1>
           </div>
-          
+
           <div className="hidden md:flex items-center space-x-4">
             {user && (
               <>
@@ -74,7 +75,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
               </>
             )}
           </div>
-          
+
           <Button variant="ghost" size="icon" className="md:hidden" onClick={() => setMobileMenuOpen(!mobileMenuOpen)}>
             {mobileMenuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
           </Button>
@@ -83,13 +84,13 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
       {/* Mobile Menu */}
       {mobileMenuOpen && (
-        <motion.div 
+        <motion.div
           className="md:hidden fixed inset-0 z-50 bg-background/80 backdrop-blur-sm"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
         >
-          <motion.div 
+          <motion.div
             className="fixed inset-y-0 right-0 w-3/4 bg-white p-6 shadow-xl"
             initial={{ x: "100%" }}
             animate={{ x: 0 }}
@@ -103,7 +104,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                   <X className="h-6 w-6" />
                 </Button>
               </div>
-              
+
               <nav className="flex-1">
                 <ul className="space-y-2">
                   {navItems.map((item) => (
@@ -126,7 +127,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                   ))}
                 </ul>
               </nav>
-              
+
               <div className="pt-4">
                 <Separator />
                 <div className="py-4 flex items-center">
@@ -139,9 +140,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
                     <p className="text-xs text-muted-foreground">{user?.email || ''}</p>
                   </div>
                 </div>
-                <Button 
-                  variant="destructive" 
-                  className="w-full" 
+                <Button
+                  variant="destructive"
+                  className="w-full"
                   onClick={handleLogout}
                 >
                   <LogOut className="mr-2 h-5 w-5" />
@@ -176,7 +177,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
               ))}
             </ul>
           </nav>
-          
+
           <div className="pt-4">
             <Separator />
             <div className="py-4 flex items-center">
@@ -189,9 +190,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 <p className="text-xs text-muted-foreground">{user?.email || ''}</p>
               </div>
             </div>
-            <Button 
-              variant="destructive" 
-              className="w-full" 
+            <Button
+              variant="destructive"
+              className="w-full"
               onClick={handleLogout}
             >
               <LogOut className="mr-2 h-5 w-5" />
@@ -207,6 +208,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
           </div>
         </main>
       </div>
+      <ChatBot />
     </div>
   );
 }

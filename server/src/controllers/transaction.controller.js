@@ -1,6 +1,7 @@
 import asyncHandler from "../util/asyncHandler.js"; 
 import categorys from "../models/category.model.js";
 import transactions from "../models/transaction.model.js";
+import { evaluateAndSendBudgetAlerts } from "../util/budgetNotifier.js";
 
 export const postTransaction = asyncHandler(async (req,res,next)=>{
     const data = req.body;
@@ -26,6 +27,17 @@ console.log(req?.user?._id)
 
     if(!newTransaction)
         return res.status(400).json({success:false,message:"Something want wrong try again."});
+
+    if (newTransaction.type === "expense") {
+        setImmediate(() => {
+            evaluateAndSendBudgetAlerts({
+                userId: req?.user?._id,
+                category: newTransaction.category,
+            }).catch((err) => {
+                console.error("Budget alert failed (non-blocking):", err.message);
+            });
+        });
+    }
 
     res.status(200).json({success:true,message:"Transaction added",data:{newTransaction}});
 });
@@ -54,6 +66,8 @@ export const putTransaction = asyncHandler(async (req,res,next)=>{
     // if(!hasCategory)
     //     return res.status(400).json({success:false,message:"category not found."});
 
+    const existingTransaction = await transactions.findById(transactionId).lean();
+
     const updateTransaction = await transactions.findByIdAndUpdate(transactionId,{
         amount:data.amount,
         category:data.category,
@@ -64,15 +78,42 @@ export const putTransaction = asyncHandler(async (req,res,next)=>{
     if(!updateTransaction)
         return res.status(400).json({success:false,message:"update failed."});
 
+    setImmediate(() => {
+        Promise.all([
+            existingTransaction?.type === "expense" && evaluateAndSendBudgetAlerts({
+                userId: req?.user?._id,
+                category: existingTransaction.category,
+            }),
+            updateTransaction?.category && updateTransaction.category !== existingTransaction?.category && evaluateAndSendBudgetAlerts({
+                userId: req?.user?._id,
+                category: updateTransaction.category,
+            }),
+        ]).catch((err) => {
+            console.error("Budget alert failed (non-blocking):", err.message);
+        });
+    });
+
     res.status(200).json({success:true,message:"Transaction updated",data:{updateTransaction}});
 });
 
 export const deletTransaction = asyncHandler( async (req, res, next)=>{
     const id = req.params.id;
+    const existingTransaction = await transactions.findOne({_id:id,userId:req.user.id});
     const hasTransactions = await transactions.findOneAndDelete({_id:id,userId:req.user.id});
     
     if(!hasTransactions)
         return res.status(400).json({success:true,message:"transaction delete has been faild"});
+
+    if (existingTransaction?.type === "expense") {
+        setImmediate(() => {
+            evaluateAndSendBudgetAlerts({
+                userId: req?.user?._id,
+                category: existingTransaction.category,
+            }).catch((err) => {
+                console.error("Budget alert failed (non-blocking):", err.message);
+            });
+        });
+    }
 
     res.status(200).json({success:true,message:"transaction deleted"});
 });

@@ -11,12 +11,13 @@ import { useMousePosition } from '@/hooks/useMousePosition';
 
 const Register = () => {
   const navigate = useNavigate();
-  const { register, isLoading } = useAuth();
+  const { register } = useAuth();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [error, setError] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const cardRef = useRef<HTMLDivElement>(null);
   const mousePosition = useMousePosition();
   
@@ -41,6 +42,11 @@ const Register = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    if (isSubmitting) {
+      return;
+    }
+
     setError('');
     
     if (password !== confirmPassword) {
@@ -48,9 +54,14 @@ const Register = () => {
       return;
     }
     
-    const success = await register(name, email, password);
-    if (success) {
-      navigate('/login');
+    setIsSubmitting(true);
+    try {
+      const success = await register(name, email, password);
+      if (success) {
+        navigate('/login');
+      }
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -250,9 +261,9 @@ const Register = () => {
                   <Button
                     type="submit"
                     className="w-full bg-pocket-purple hover:bg-pocket-vivid transition-all"
-                    disabled={isLoading}
+                    disabled={isSubmitting}
                   >
-                    {isLoading ? 'Creating Account...' : 'Create Account'}
+                    {isSubmitting ? 'Creating Account...' : 'Create Account'}
                   </Button>
                 </motion.div>
               </form>
